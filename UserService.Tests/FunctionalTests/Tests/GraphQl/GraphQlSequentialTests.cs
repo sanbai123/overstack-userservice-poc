@@ -1,0 +1,115 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json;
+using UserService.Application.Resources;
+using UserService.DAL;
+using UserService.Domain.Entities;
+using UserService.Domain.Interfaces.Repository;
+using UserService.Tests.FunctionalTests.Base;
+using UserService.Tests.FunctionalTests.Configurations.GraphQl.Responses;
+using UserService.Tests.FunctionalTests.Helpers;
+using Xunit;
+using UserService.Tests.Traits;
+
+namespace UserService.Tests.FunctionalTests.Tests.GraphQl;
+
+[Collection(nameof(GraphQlSequentialTests))]
+[FunctionalTest]
+public class GraphQlSequentialTests(FunctionalTestWebAppFactory factory) : SequentialFunctionalTest(factory)
+{
+    [Fact]
+    public async Task GetAllRoles_EmptyTable_ReturnsEmptyCollection()
+    {
+        //Arrange
+        await DeleteRolesAsync();
+        var requestBody = new { query = GraphQlHelper.RequestAllQuery };
+
+        //Act
+        var response = await HttpClient.PostAsJsonAsync(GraphQlHelper.GraphQlEndpoint, requestBody);
+        var body = await response.Content.ReadAsStringAsync();
+        var result = JsonConvert.DeserializeObject<GraphQlGetAllResponse>(body);
+
+        //Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(result!.Data.Roles.Items);
+        Assert.Equal(0, result.Data.Roles.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetUsers_NoUsers_ReturnsEmptyCollection()
+    {
+        //Arrange
+        await DeleteUsersAsync();
+        var requestBody = new { query = GraphQlHelper.RequestUsersQuery };
+
+        //Act
+        var response = await HttpClient.PostAsJsonAsync(GraphQlHelper.GraphQlEndpoint, requestBody);
+        var body = await response.Content.ReadAsStringAsync();
+        var result = JsonConvert.DeserializeObject<GraphQlGetAllResponse>(body);
+
+        //Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(result!.Data.Users.Items);
+        Assert.Equal(0, result.Data.Users.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetUserById_UserWithNoRoles_ReturnsRolesNotFoundError()
+    {
+        //Arrange
+        await AddUserWithNoRolesAsync();
+        const long userId = 4;
+        var requestBody = new { query = GraphQlHelper.RequestUserByIdQuery(userId) };
+
+        //Act
+        var response = await HttpClient.PostAsJsonAsync(GraphQlHelper.GraphQlEndpoint, requestBody);
+        var body = await response.Content.ReadAsStringAsync();
+        var result = JsonConvert.DeserializeObject<GraphQlErrorResponse>(body);
+
+        var areRolesNotFound = result!.Errors.Exists(x => x.Message == ErrorMessage.RolesNotFound);
+
+        //Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(areRolesNotFound);
+    }
+
+    private async Task DeleteRolesAsync()
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        await dbContext.Set<Role>().ExecuteDeleteAsync();
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    private async Task DeleteUsersAsync()
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        await dbContext.Set<User>().ExecuteDeleteAsync();
+
+        await dbContext.SaveChangesAsync();
+    }
+
+
+    private async Task AddUserWithNoRolesAsync()
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IBaseRepository<User>>();
+
+        await userRepository.CreateAsync(new User
+        {
+            Username = "testuser4",
+            Email = "TestUser4@test.com",
+            IdentityId = Guid.NewGuid().ToString(),
+            CreatedAt = DateTime.Now,
+            LastLoginAt = DateTime.UtcNow,
+        });
+
+        await userRepository.SaveChangesAsync();
+    }
+}

@@ -1,0 +1,199 @@
+using UserService.Application.Resources;
+using UserService.Domain.Settings;
+using UserService.Tests.UnitTests.Sut;
+using Xunit;
+using UserService.Tests.Traits;
+
+namespace UserService.Tests.UnitTests.Tests;
+
+[UnitTest]
+public class GetUserServiceTests
+{
+    [Fact]
+    public void GetAllUsers_NoFilter_ReturnsSuccess()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+
+        //Act
+        var result = getUserService.GetAll();
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUserByIds_MixOfExistingAndNonExistentIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getRoleService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getRoleService.GetByIdsAsync(userIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUserByIds_SingleNonExistentId_ReturnsUserNotFound()
+    {
+        //Arrange
+        var getRoleService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0 };
+
+        //Act
+        var result = await getRoleService.GetByIdsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UserNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUserByIds_MultipleNonExistentIds_ReturnsUsersNotFound()
+    {
+        //Arrange
+        var getRoleService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getRoleService.GetByIdsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UsersNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersWithRoles_MixOfExistingAndNonExistentRoleIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getRoleService = new CacheGetUserServiceSut().GetService();
+        var roleIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getRoleService.GetUsersWithRolesAsync(roleIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersWithRoles_NonExistentRoleIds_ReturnsUsersNotFound()
+    {
+        //Arrange
+        var getRoleService = new CacheGetUserServiceSut().GetService();
+        var roleIds = new List<long> { 0 };
+
+        //Act
+        var result = await getRoleService.GetUsersWithRolesAsync(roleIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UsersNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetCurrentReputationsAsync_MixOfExistingAndNonExistentIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getUserService.GetCurrentReputationsAsync(userIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+        Assert.All(result.Data, kvp => Assert.True(kvp.Value >= BusinessRules.MinReputation));
+    }
+
+    [Fact]
+    public async Task GetCurrentReputationsAsync_SingleNonExistentId_ReturnsUserNotFound()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0 };
+
+        //Act
+        var result = await getUserService.GetCurrentReputationsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UserNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetCurrentReputationsAsync_MultipleNonExistentIds_ReturnsUsersNotFound()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getUserService.GetCurrentReputationsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UsersNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetRemainingReputationsAsync_MixOfExistingAndNonExistentIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getUserService.GetRemainingReputationsAsync(userIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+        Assert.All(result.Data, kvp => Assert.InRange(kvp.Value, 0, BusinessRules.MaxDailyReputation));
+    }
+
+    [Fact]
+    public async Task GetRemainingReputationsAsync_SingleNonExistentId_ReturnsUserNotFound()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0 };
+
+        //Act
+        var result = await getUserService.GetRemainingReputationsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UserNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetRemainingReputationsAsync_MultipleNonExistentIds_ReturnsUsersNotFound()
+    {
+        //Arrange
+        var getUserService = new CacheGetUserServiceSut().GetService();
+        var userIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getUserService.GetRemainingReputationsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.UsersNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+}

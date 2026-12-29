@@ -1,0 +1,51 @@
+using Microsoft.EntityFrameworkCore;
+using UserService.Application.Enums;
+using UserService.Application.Extensions;
+using UserService.Application.Resources;
+using UserService.Domain.Entities;
+using UserService.Domain.Interfaces.Repository;
+using UserService.Domain.Interfaces.Service;
+using UserService.Domain.Results;
+
+namespace UserService.Application.Services;
+
+public class GetRoleService(
+    IBaseRepository<User> userRepository,
+    IBaseRepository<Role> roleRepository)
+    : IGetRoleService
+{
+    public QueryableResult<Role> GetAll()
+    {
+        return QueryableResult<Role>.Success(roleRepository.GetAll().AsNoTracking());
+    }
+
+    public async Task<CollectionResult<Role>> GetByIdsAsync(IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var roles = await roleRepository.GetAll()
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToArrayAsync(cancellationToken);
+
+        if (roles.Length == 0) return CollectionResult<Role>.RolesNotFound(ids.Count);
+
+        return CollectionResult<Role>.Success(roles);
+    }
+
+    public async Task<CollectionResult<KeyValuePair<long, IEnumerable<Role>>>> GetUsersRolesAsync(
+        IReadOnlyCollection<long> userIds, CancellationToken cancellationToken = default)
+    {
+        var groupedRoles = await userRepository.GetAll()
+            .AsNoTracking()
+            .Where(x => userIds.Contains(x.Id))
+            .Include(x => x.Roles)
+            .Select(x => new KeyValuePair<long, IEnumerable<Role>>(x.Id, x.Roles.ToArray()))
+            .ToArrayAsync(cancellationToken);
+
+        if (groupedRoles.Length == 0)
+            return CollectionResult<KeyValuePair<long, IEnumerable<Role>>>.Failure(ErrorMessage.RolesNotFound,
+                (int)ErrorCodes.RolesNotFound);
+
+        return CollectionResult<KeyValuePair<long, IEnumerable<Role>>>.Success(groupedRoles);
+    }
+}

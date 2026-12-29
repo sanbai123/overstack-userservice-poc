@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using UserService.Api.Controllers.Base;
+using UserService.Api.Dtos.User;
+using UserService.Api.Extensions;
+using UserService.Domain.Dtos.User;
+using UserService.Domain.Enums;
+using UserService.Domain.Extensions;
+using UserService.Domain.Interfaces.Service;
+using UserService.Domain.Results;
+
+namespace UserService.Api.Controllers;
+
+/// <summary>
+///     User management controller
+/// </summary>
+[Authorize]
+[ProducesResponseType(StatusCodes.Status200OK)]
+[ProducesResponseType(StatusCodes.Status400BadRequest)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status404NotFound)]
+[ProducesResponseType(StatusCodes.Status409Conflict)]
+public class UserController(IUserService userService) : BaseController
+{
+    /// <summary>
+    ///     Updates the username of the currently authenticated user
+    /// </summary>
+    /// <response code="200">If the username was updated successfully</response>
+    /// <response code="400">If the username is invalid</response>
+    /// <response code="401">If required claims are missing</response>
+    /// <response code="404">If the user was not found</response>
+    /// <response code="409">If the username is already taken</response>
+    [HttpPatch("me/username")]
+    public async Task<ActionResult<BaseResult<UserDto>>> UpdateMyUsername(
+        [FromBody] RequestUpdateUsernameDto dto, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        var serviceDto = new UpdateUsernameDto(userId, dto.Username);
+        var result = await userService.UpdateUsernameAsync(serviceDto, cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    /// <summary>
+    ///     Updates the username of the specified user.
+    ///     Requires Admin or Moderator role.
+    /// </summary>
+    /// <response code="200">If the username was updated successfully</response>
+    /// <response code="400">If the username is invalid</response>
+    /// <response code="401">If the user is not authenticated</response>
+    /// <response code="403">If the user is not authorized to do this operation</response>
+    /// <response code="404">If the user was not found</response>
+    /// <response code="409">If the username is already taken</response>
+    [HttpPatch("{id:long}/username")]
+    [Authorize(Roles = $"{nameof(Roles.Admin)},{nameof(Roles.Moderator)}")]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<BaseResult<UserDto>>> UpdateUsernameById(long id,
+        [FromBody] RequestUpdateUsernameDto dto, CancellationToken cancellationToken)
+    {
+        var serviceDto = new UpdateUsernameDto(id, dto.Username);
+        var result = await userService.UpdateUsernameAsync(serviceDto, cancellationToken);
+
+        return result.ToActionResult();
+    }
+}

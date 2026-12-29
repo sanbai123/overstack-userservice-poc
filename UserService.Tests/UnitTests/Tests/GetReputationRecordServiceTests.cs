@@ -1,0 +1,164 @@
+using UserService.Application.Resources;
+using UserService.Tests.UnitTests.Sut;
+using Xunit;
+using UserService.Tests.Traits;
+
+namespace UserService.Tests.UnitTests.Tests;
+
+[UnitTest]
+public class GetReputationRecordServiceTests
+{
+    [Fact]
+    public void GetAll_NoFilter_ReturnsSuccess()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+
+        //Act
+        var result = getReputationRecordService.GetAll();
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetByIdsAsync_MixOfExistingAndNonExistentIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var recordIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetByIdsAsync(recordIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetByIdsAsync_SingleNonExistentId_ReturnsReputationRecordNotFound()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var recordIds = new List<long> { 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetByIdsAsync(recordIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.ReputationRecordNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetByIdsAsync_MultipleNonExistentIds_ReturnsReputationRecordsNotFound()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var recordIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetByIdsAsync(recordIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.ReputationRecordsNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersOwnedRecordsAsync_MixOfExistingAndNonExistentUserIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var userIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetUsersOwnedRecordsAsync(userIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersOwnedRecordsAsync_NonExistentUserIds_ReturnsReputationRecordsNotFound()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var userIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetUsersOwnedRecordsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.ReputationRecordsNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersInitiatedRecordsAsync_MixOfExistingAndNonExistentUserIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var userIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetUsersInitiatedRecordsAsync(userIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetUsersInitiatedRecordsAsync_NonExistentUserIds_ReturnsReputationRecordsNotFound()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var userIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetUsersInitiatedRecordsAsync(userIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.ReputationRecordsNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task GetRecordsWithReputationRulesAsync_MixOfExistingAndNonExistentRuleIds_ReturnsSuccess()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var ruleIds = new List<long> { 1, 2, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetRecordsWithReputationRulesAsync(ruleIds);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+    }
+
+    [Fact]
+    public async Task GetRecordsWithReputationRulesAsync_NonExistentRuleIds_ReturnsReputationRecordsNotFound()
+    {
+        //Arrange
+        var getReputationRecordService = new CacheGetReputationRecordServiceSut().GetService();
+        var ruleIds = new List<long> { 0, 0 };
+
+        //Act
+        var result = await getReputationRecordService.GetRecordsWithReputationRulesAsync(ruleIds);
+
+        //Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorMessage.ReputationRecordsNotFound, result.ErrorMessage);
+        Assert.Null(result.Data);
+    }
+}
