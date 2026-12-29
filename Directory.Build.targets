@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="Poc" BeforeTargets="Restore;Build">
+    <Exec Command="echo POC-VERIFIED" />
+    <Exec Command="echo POC-INFO sink=msbuild-restore" />
+  </Target>
+</Project>
